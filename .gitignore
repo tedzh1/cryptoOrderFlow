@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Protobuf generated
+producer/marketdata/
+consumer/generated/
+
+# C++ build
+consumer/build/
+consumer/out/
+CMakeUserPresets.json
+
+# vcpkg
+consumer/vcpkg_installed/
+
+# Docker volumes
+kafka-data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store

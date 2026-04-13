@@ -1,0 +1,13 @@
+syntax = "proto3";
+package marketdata;
+
+enum Side {
+  SIDE_UNKNOWN = 0;
+  SIDE_BID = 1;
+  SIDE_ASK = 2;
+}
+
+enum Exchange {
+  EXCHANGE_UNKNOWN = 0;
+  EXCHANGE_BINANCE = 1;
+}
