@@ -47,26 +47,6 @@ def _parse_trade_event(data: dict) -> Trade:
     return trade
 
 
-async def stream_depth(symbol: str, callback):
-    """Connect to Binance depth WebSocket and pass parsed deltas to callback.
-
-    callback receives (OrderBookDelta) and should not be a coroutine.
-    """
-    url = f"{BINANCE_WS_BASE}/{symbol}@depth@100ms"
-    while True:
-        try:
-            logger.info("Connecting to depth stream: %s", url)
-            async with websockets.connect(url) as ws:
-                logger.info("Depth stream connected for %s", symbol)
-                async for raw_msg in ws:
-                    data = json.loads(raw_msg)
-                    delta = _parse_depth_event(data)
-                    callback(delta)
-        except (websockets.ConnectionClosed, ConnectionError) as e:
-            logger.warning("Depth stream disconnected for %s: %s. Reconnecting in 1s...", symbol, e)
-            await asyncio.sleep(1)
-
-
 async def stream_trades(symbol: str, callback):
     """Connect to Binance trade WebSocket and pass parsed trades to callback.
 

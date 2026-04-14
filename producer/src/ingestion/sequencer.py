@@ -26,6 +26,8 @@ class DepthSequencer:
     6. If a gap is detected, re-snapshot.
     """
 
+    MAX_BUFFER_SIZE = 1000
+
     def __init__(self, symbol: str, on_snapshot, on_delta):
         self.symbol = symbol
         self.on_snapshot = on_snapshot
@@ -67,10 +69,20 @@ class DepthSequencer:
                 if not synced:
                     buffer.append(delta)
 
+                    if len(buffer) > self.MAX_BUFFER_SIZE:
+                        logger.error(
+                            "Buffer exceeded %d entries for %s — REST snapshot "
+                            "likely stalled. Abandoning and retrying.",
+                            self.MAX_BUFFER_SIZE, self.symbol,
+                        )
+                        snapshot_task.cancel()
+                        return
+
                     # Check if snapshot is ready
-                    if snapshot_task.done():
+                    if snapshot_task.done(): 
                         snapshot = snapshot_task.result()
                         synced = self._sync_buffer(snapshot, buffer)
+                        buffer.clear()  # Clear buffer after syncing 
                         if not synced:
                             # Sync failed, reconnect and retry
                             logger.warning("Sync failed, will reconnect and re-snapshot")
