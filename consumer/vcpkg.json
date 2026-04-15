@@ -1,0 +1,10 @@
+{
+  "name": "orderbook-consumer",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "cppkafka",
+    "protobuf",
+    "spdlog",
+    "gtest"
+  ]
+}
