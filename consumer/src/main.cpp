@@ -1,45 +1,54 @@
+#include <chrono>
 #include <csignal>
+#include <cstdint>
 #include <string>
 #include <vector>
 
 #include <spdlog/spdlog.h>
 
 #include "kafka_consumer/consumer.h"
-#include "kafka_consumer/market_data_handler.h"
-#include "marketdata/orderbook.pb.h"
+#include "orderbook/order_book.h"
 #include "marketdata/trade.pb.h"
 
-// Simple logging handler for Phase 2 verification.
-// Phase 3 will replace this with the OrderBook engine.
-class LoggingHandler : public consumer::MarketDataHandler {
+// Wraps OrderBook and prints a dashboard line periodically.
+class OrderBookWithDisplay : public orderbook::OrderBook {
 public:
-    void on_snapshot(const marketdata::OrderBookSnapshot& snapshot) override {
-        spdlog::info("[Snapshot] {} | lastUpdateId={} | {} bids, {} asks | best bid={:.2f} best ask={:.2f}",
-                     snapshot.symbol(),
-                     snapshot.last_update_id(),
-                     snapshot.bids_size(),
-                     snapshot.asks_size(),
-                     snapshot.bids_size() > 0 ? snapshot.bids(0).price() : 0.0,
-                     snapshot.asks_size() > 0 ? snapshot.asks(0).price() : 0.0);
-    }
-
     void on_delta(const marketdata::OrderBookDelta& delta) override {
-        spdlog::info("[Delta] {} | U={} u={} | {} bids, {} asks",
-                     delta.symbol(),
-                     delta.first_update_id(),
-                     delta.final_update_id(),
-                     delta.bids_size(),
-                     delta.asks_size());
+        OrderBook::on_delta(delta);
+        maybe_print_dashboard();
     }
 
     void on_trade(const marketdata::Trade& trade) override {
-        spdlog::info("[Trade] {} | price={:.2f} qty={} | {} | id={}",
-                     trade.symbol(),
-                     trade.price(),
-                     trade.quantity(),
-                     trade.is_buyer_maker() ? "buyer_maker" : "seller_maker",
-                     trade.trade_id());
+        OrderBook::on_trade(trade);
+        trade_count_++;
     }
+
+private:
+    void maybe_print_dashboard() {
+        if (!has_snapshot()) return;
+
+        auto now = std::chrono::steady_clock::now();
+        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_print_).count();
+
+        if (elapsed < print_interval_ms_) return;
+        last_print_ = now;
+
+        auto [bid_price, bid_qty] = best_bid();
+        auto [ask_price, ask_qty] = best_ask();
+
+        spdlog::info("{} | Bid: {:.2f} ({:.5f}) | Ask: {:.2f} ({:.5f}) | Spread: {:.2f} | Mid: {:.2f} | Depths: {}/{} | Trades: {}",
+                     symbol(),
+                     bid_price, bid_qty,
+                     ask_price, ask_qty,
+                     spread(),
+                     mid_price(),
+                     bid_depth(), ask_depth(),
+                     trade_count_);
+    }
+
+    std::chrono::steady_clock::time_point last_print_ = std::chrono::steady_clock::now();
+    int64_t print_interval_ms_ = 500;
+    uint64_t trade_count_ = 0;
 };
 
 consumer::KafkaConsumer* g_consumer = nullptr;
@@ -64,9 +73,9 @@ int main() {
         "market-data.trades.btcusdt"
     };
 
-    LoggingHandler handler;
+    OrderBookWithDisplay book;
     consumer::KafkaConsumer kafka_consumer(brokers, group_id, topics);
-    kafka_consumer.set_handler(&handler);
+    kafka_consumer.set_handler(&book);
 
     g_consumer = &kafka_consumer;
 

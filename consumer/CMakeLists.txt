@@ -25,6 +25,7 @@ set(PROTO_HEADERS
 # Consumer library (shared between main and tests)
 add_library(consumer_lib STATIC
     src/kafka_consumer/consumer.cpp
+    src/orderbook/order_book.cpp
     ${PROTO_SOURCES}
 )
 target_include_directories(consumer_lib PUBLIC
@@ -46,6 +47,7 @@ find_package(GTest REQUIRED)
 enable_testing()
 add_executable(consumer_tests
     tests/test_consumer.cpp
+    tests/test_order_book.cpp
 )
 target_link_libraries(consumer_tests PRIVATE
     consumer_lib
