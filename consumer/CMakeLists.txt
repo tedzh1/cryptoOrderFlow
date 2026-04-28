@@ -48,6 +48,7 @@ enable_testing()
 add_executable(consumer_tests
     tests/test_consumer.cpp
     tests/test_order_book.cpp
+    tests/test_metrics.cpp
 )
 target_link_libraries(consumer_tests PRIVATE
     consumer_lib
